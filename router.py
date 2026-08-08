@@ -101,10 +101,11 @@ def classify_query(query: str) -> ModelChoice:
                 "content": CLASSIFIER_PROMPT.format(query=query),
             }
         ],
-        max_tokens=5,
+        max_tokens=10,
     )
 
     verdict = response.choices[0].message.content.strip().upper()
+    print(f"DEBUG - Classifier said: {verdict}")
 
     return "large" if "COMPLEX" in verdict else "small"
 

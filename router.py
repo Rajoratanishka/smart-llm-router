@@ -70,24 +70,60 @@ class RoutedResponse:
 # Step 1: Classifier
 # ---------------------------------------------------------------------------
 
-CLASSIFIER_PROMPT = """You are a query complexity classifier for an LLM routing system.
+CLASSIFIER_PROMPT = """You are a strict query complexity classifier.
 
-Classify the query below as SIMPLE or COMPLEX.
+Your ONLY job is to classify the user's query.
 
-SIMPLE = factual lookups, greetings, short definitions, basic formatting or
-         rewriting tasks, small talk, straightforward how-to questions with
-         a single clear answer.
+Return EXACTLY ONE WORD:
+SIMPLE
+or
+COMPLEX
 
-COMPLEX = multi-step reasoning, analysis, code generation/debugging, math,
-          synthesis of multiple ideas, anything requiring nuance, planning,
-          or weighing trade-offs.
+Choose SIMPLE only when the query can be answered easily with a short,
+straightforward response and requires little or no reasoning.
 
-Respond with exactly one word: SIMPLE or COMPLEX.
+Choose COMPLEX when the query requires ANY of the following:
+- multiple reasoning steps
+- detailed explanation or analysis
+- code generation, debugging, or programming
+- mathematical problem solving
+- system or architecture design
+- planning
+- comparing multiple options
+- trade-off analysis
+- synthesis of multiple concepts
+- a long or detailed answer
+- expert-level reasoning
+
+IMPORTANT:
+When in doubt, choose COMPLEX.
+
+Examples:
+
+Query: "What is the capital of France?"
+Answer: SIMPLE
+
+Query: "What is a linked list?"
+Answer: SIMPLE
+
+Query: "Write Python code to reverse a linked list."
+Answer: COMPLEX
+
+Query: "Debug this Python code and explain why it gives TLE."
+Answer: COMPLEX
+
+Query: "Design a distributed database for 10 million transactions per second."
+Answer: COMPLEX
+
+Query: "Compare SQL and NoSQL for a banking application and explain the trade-offs."
+Answer: COMPLEX
+
+Now classify this query.
 
 Query: {query}
+
+Answer:
 """
-
-
 def classify_query(query: str) -> ModelChoice:
     """
     Uses the small/cheap model to decide how hard a query is.
@@ -101,15 +137,12 @@ def classify_query(query: str) -> ModelChoice:
                 "content": CLASSIFIER_PROMPT.format(query=query),
             }
         ],
-        max_tokens=10,
+         max_tokens=100,
     )
 
     verdict = response.choices[0].message.content.strip().upper()
     print(f"DEBUG - Classifier said: {verdict}")
-
     return "large" if "COMPLEX" in verdict else "small"
-
-
 # ---------------------------------------------------------------------------
 # Cost calculation
 # ---------------------------------------------------------------------------
